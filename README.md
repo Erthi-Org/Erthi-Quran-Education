@@ -33,6 +33,7 @@ php tests/validation_test.php
 
 ## خارطة الطريق
 راجع [خطة 200 مرحلة](docs/ROADMAP_200.md) و[التصميم والقيود الأمنية](docs/ARCHITECTURE.md).
+راجع [تطبيق Android](android/README.md) للبناء وربط التطبيق وتسجيل الحضور.
 
 ## الترخيص
 كود الإضافة الجديدة: GPL-3.0-or-later. نواة Gibbon والاعتماديات الخارجية تخضع لتراخيصها الأصلية، ولا تتضمن هذه المستودعات كود InfixEdu أو Smart School التجاري.

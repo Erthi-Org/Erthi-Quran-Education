@@ -1,0 +1,10 @@
+<resources>
+    <style name="ErthiTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#176553</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:statusBarColor">#F7F3E9</item>
+        <item name="android:navigationBarColor">#F7F3E9</item>
+        <item name="android:windowBackground">#F7F3E9</item>
+    </style>
+</resources>
