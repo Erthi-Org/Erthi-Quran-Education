@@ -1,0 +1,29 @@
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: erthi
+      MYSQL_USER: erthi
+      MYSQL_PASSWORD: ${ERTHI_DB_PASSWORD:?Set ERTHI_DB_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${ERTHI_DB_ROOT_PASSWORD:?Set ERTHI_DB_ROOT_PASSWORD in .env}
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  web:
+    build: ./deploy
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${ERTHI_HTTP_BIND:-127.0.0.1}:${ERTHI_HTTP_PORT:-8090}:80"
+    volumes:
+      - ./core:/var/www/html
+      - ./modules/QuranHifz:/var/www/html/modules/QuranHifz:ro
+volumes:
+  db:

@@ -1,15 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# Install Gibbon core separately and overlay QuranHifz without modifying Gibbon internals.
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-REF="${GIBBON_REF:-v31.0.00}"
-if [[ -d "$ROOT/core" ]]; then
-  echo "core/ exists. Refusing to overwrite. Remove it explicitly if needed." >&2
+GIBBON_VERSION=v30.0.03
+GIBBON_SHA256=a7d750a727e80fb6f68740922096eeefba4a2334b09abd92d427cadffe74cf1f
+if [[ -e "$ROOT/core" ]]; then
+  echo "core/ already exists. Keep it or use a fresh checkout." >&2
   exit 1
 fi
-git clone --depth 1 --branch "$REF" https://github.com/GibbonEdu/core.git "$ROOT/core"
-mkdir -p "$ROOT/core/modules/QuranHifz"
-cp -R "$ROOT/modules/QuranHifz/." "$ROOT/core/modules/QuranHifz/"
-echo "Gibbon source installed in core/ at $REF."
-echo "Follow the official Gibbon setup instructions (Composer + DB + ./up.sh),"
-echo "then install QuranHifz in System Admin > Manage Modules."
+scratch="$(mktemp -d "$ROOT/.gibbon-install.XXXXXXXX")"
+trap 'rm -rf -- "$scratch"' EXIT
+curl --fail --location --silent --show-error \
+  "https://github.com/GibbonEdu/core/releases/download/$GIBBON_VERSION/GibbonEduCore-InstallBundle.tar.gz" \
+  -o "$scratch/gibbon.tar.gz"
+(cd "$scratch" && printf '%s  gibbon.tar.gz\n' "$GIBBON_SHA256" | sha256sum --check)
+mkdir "$scratch/core"
+tar -xzf "$scratch/gibbon.tar.gz" -C "$scratch/core"
+chmod -R a+rX "$scratch/core" "$ROOT/modules/QuranHifz"
+mv -T "$scratch/core" "$ROOT/core"

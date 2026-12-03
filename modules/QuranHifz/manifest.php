@@ -9,7 +9,7 @@ $type = 'Additional';
 $category = 'Learn';
 $version = '1.0.00';
 $author = 'Edu Quran ERP Contributors';
-$url = 'https://github.com/nexvary/edu-quran-erp';
+$url = 'https://github.com/Erthi-Org/Erthi-Quran-Education';
 
 $moduleTables = [];
 $moduleTables[] = "CREATE TABLE qhCircle (

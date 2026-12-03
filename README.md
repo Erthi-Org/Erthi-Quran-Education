@@ -1,4 +1,4 @@
-# Edu Quran ERP | نظام إدارة المدرسة ودار تحفيظ القرآن
+# Erthi Quran Education | نظام إدارة المدرسة ودار تحفيظ القرآن
 
 **الحالة:** نسخة تطوير أولية (MVP) — غير جاهزة للإنتاج أو إدخال بيانات طلاب حقيقية.
 
@@ -15,21 +15,15 @@
 - صلاحيات إدارية افتراضية، واستعلامات SQL مجهزة، وحماية CSRF والتحقق من المدخلات.
 - اختبار للمدخلات وسير عمل للتحقق من بنية PHP.
 
-## بدء التشغيل (بيئة تطوير فقط)
-المتطلبات: Git وDocker وPHP/Composer حسب [دليل Gibbon الرسمي](https://docs.gibbonedu.org/guides/install/installing-gibbon).
+## بدء التشغيل
 
 ```bash
-git clone https://github.com/nexvary/edu-quran-erp.git
-cd edu-quran-erp
+git clone --branch dev/erthi-migration https://github.com/Erthi-Org/Erthi-Quran-Education.git
+cd Erthi-Quran-Education
 bash scripts/install-local.sh
-cd core
-composer install
-./up.sh
 ```
 
-بعد تثبيت Gibbon وتهيئة قاعدة البيانات وإتمام معالج التثبيت، افتح **System Admin → Manage Modules** وثبّت **QuranHifz**. قد يختلف تسلسل الإعدادات تبعًا لإصدار Gibbon وبيئتك. لم يتم التحقق بعد من التثبيت المتكامل على خادم فعلي.
-
-يمكن أيضًا نسخ المجلد `modules/QuranHifz` إلى مجلد `modules/` لأي نسخة Gibbon متوافقة ثم تثبيته من لوحة الإدارة.
+اتبع [دليل تشغيل Gibbon](docs/INSTALL.md) لإعداد قاعدة البيانات وإتمام معالج التركيب وتثبيت QuranHifz من لوحة الإدارة. راجع [سجل القبول](docs/ACCEPTANCE.md) لحالة الاختبارات.
 
 ## الاختبارات
 ```bash
@@ -42,3 +36,5 @@ php tests/validation_test.php
 
 ## الترخيص
 كود الإضافة الجديدة: GPL-3.0-or-later. نواة Gibbon والاعتماديات الخارجية تخضع لتراخيصها الأصلية، ولا تتضمن هذه المستودعات كود InfixEdu أو Smart School التجاري.
+
+استورد المشروع أساس QuranHifz من Edu Quran ERP. يذكر [سجل الترحيل](ERTHI-MIGRATION.md) المصدر والالتزام الأصلي.
