@@ -9,7 +9,11 @@ final class FakeSession
 {
     public function get(string $key): string
     {
-        return $key === 'absoluteURL' ? 'https://school.example.invalid' : '';
+        return match ($key) {
+            'absoluteURL' => 'https://school.example.invalid',
+            'gibbonRoleIDCurrent' => '001',
+            default => '',
+        };
     }
 }
 final class FakeStatement

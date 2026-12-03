@@ -2,7 +2,7 @@
 /**
  * QuranHifz shared Gibbon helpers. SPDX-License-Identifier: GPL-3.0-or-later.
  */
-require_once __DIR__ . '/validation.php';
+require_once __DIR__ . '/Records.php';
 
 function qhEsc($value): string
 {
@@ -32,8 +32,19 @@ function qhCheckToken(): bool
 }
 function qhActionAllowed(string $page): bool
 {
-    global $guid, $connection2;
+    global $guid, $connection2, $gibbon;
+    $role = (int)$gibbon->session->get('gibbonRoleIDCurrent');
+    $teacherPages = ['meetings.php', 'meeting.php', 'report.php'];
+    if ($role !== QhRecords::ADMIN && ($role !== QhRecords::TEACHER || !in_array($page, $teacherPages, true))) {
+        return false;
+    }
     return isActionAccessible($guid, $connection2, '/modules/QuranHifz/' . $page);
+}
+function qhRecords(): QhRecords
+{
+    global $connection2, $gibbon;
+    return new QhRecords($connection2, (int)$gibbon->session->get('gibbonPersonID'),
+        (int)$gibbon->session->get('gibbonRoleIDCurrent'));
 }
 function qhGuard(string $actionPage): bool
 {
@@ -74,6 +85,7 @@ function qhNav(): void
         'circles.php' => ['الحلقات والطلاب','circles'],
         'meetings.php' => ['الجلسات','calendar'],
         'report.php' => ['التقارير','chart'],
+        'app.php' => ['ربط التطبيق','shield'],
     ];
     $current = basename((string)($_GET['q'] ?? 'index.php'));
     echo '<link rel="stylesheet" href="' . qhEsc($asset) . '">';
@@ -85,7 +97,7 @@ function qhNav(): void
         . qhIcon('cap') . 'العودة للمدرسة' . qhIcon('back') . '</a></div>';
     echo '<nav class="qh-nav" aria-label="التنقل داخل وحدة التحفيظ">';
     foreach ($links as $name => $data) {
-        if (!qhActionAllowed($name)) continue;
+        if (!qhActionAllowed($name === 'app.php' ? 'meeting.php' : $name)) continue;
         $active = $name === $current;
         echo '<a class="' . ($active ? 'is-active' : '') . '" href="' . qhEsc(qhUrl($name)) . '"'
             . ($active ? ' aria-current="page"' : '') . '>'

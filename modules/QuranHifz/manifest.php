@@ -7,7 +7,7 @@ $description = 'إدارة حلقات تحفيظ القرآن الكريم وا�
 $entryURL = 'index.php';
 $type = 'Additional';
 $category = 'Learn';
-$version = '1.0.00';
+$version = '1.1.00';
 $author = 'Edu Quran ERP Contributors';
 $url = 'https://github.com/Erthi-Org/Erthi-Quran-Education';
 
@@ -63,9 +63,11 @@ $moduleTables[] = "CREATE TABLE qhRecitation (
   INDEX (studentPersonID),
   INDEX (createdBy)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
+$moduleTables = array_merge($moduleTables, require __DIR__ . '/schema_110.php');
 $gibbonSetting = [];
 $hooks = [];
 
+$actionRows = [];
 foreach ([
     ['name' => 'Quran Dashboard', 'file' => 'index.php', 'description' => 'إحصاءات عامة لدار التحفيظ'],
     ['name' => 'Circles and Enrollment', 'file' => 'circles.php', 'description' => 'الحلقات وإلحاق الطلاب'],
@@ -78,12 +80,12 @@ foreach ([
         'precedence' => (string) ($i * 10),
         'category' => '',
         'description' => $item['description'],
-        'URLList' => $item['file'],
+        'URLList' => $item['file'] === 'meeting.php' ? 'meeting.php,app.php' : $item['file'],
         'entryURL' => $item['file'],
         'entrySidebar' => 'Y',
         'menuShow' => 'Y',
         'defaultPermissionAdmin' => 'Y',
-        'defaultPermissionTeacher' => 'N',
+        'defaultPermissionTeacher' => in_array($item['file'], ['meetings.php','meeting.php','report.php'], true) ? 'Y' : 'N',
         'defaultPermissionStudent' => 'N',
         'defaultPermissionParent' => 'N',
         'defaultPermissionSupport' => 'N',

@@ -3,7 +3,7 @@
  * Administrative POST dispatcher. No GET mutations, CSRF, authorization, or raw SQL inputs.
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-require_once '../../gibbon.php';
+require_once __DIR__ . '/../../gibbon.php';
 require_once __DIR__ . '/moduleFunctions.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -29,11 +29,12 @@ $getInt = static function (string $key): int {
     $value = filter_var($_POST[$key] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     return $value === false || $value === null ? 0 : $value;
 };
+$getText = static fn(string $key): string => is_string($_POST[$key] ?? null) ? trim($_POST[$key]) : '';
 $circleID = $getInt('circle');
 $studentID = $getInt('student');
 try {
     if ($kind === 'circle') {
-        $name = trim((string)($_POST['name'] ?? ''));
+        $name = $getText('name');
         $teacherID = $getInt('teacher');
         if ($name === '' || mb_strlen($name) > 120 || $teacherID === 0) $redirect('error');
         $check = $connection2->prepare("SELECT COUNT(*) FROM gibbonPerson p JOIN gibbonRole r ON r.gibbonRoleID=p.gibbonRoleIDPrimary WHERE p.gibbonPersonID=:id AND p.status='Full' AND r.category='Staff'");
@@ -52,45 +53,32 @@ try {
         $stmt = $connection2->prepare("INSERT INTO qhEnrollment (circleID,studentPersonID) VALUES (:circle,:student) ON DUPLICATE KEY UPDATE status='Active'");
         $stmt->execute(['circle' => $circleID,'student' => $studentID]);
     } elseif ($kind === 'meeting') {
-        $date = (string)($_POST['date'] ?? '');
-        $topic = trim((string)($_POST['topic'] ?? ''));
-        if (!$circleID || !qhValidDate($date) || mb_strlen($topic) > 160) $redirect('error');
-        $check = $connection2->prepare("SELECT COUNT(*) FROM qhCircle WHERE qhCircleID=:id AND status='Active'");
-        $check->execute(['id' => $circleID]);
-        if (!$check->fetchColumn()) $redirect('error');
-        $stmt = $connection2->prepare("INSERT INTO qhMeeting (circleID,meetingDate,topic) VALUES (:circle,:date,:topic)");
-        $stmt->execute(['circle' => $circleID, 'date' => $date, 'topic' => $topic]);
+        qhRecords()->openMeeting($circleID, $getText('date'), $getText('topic'));
     } elseif ($kind === 'attendance' || $kind === 'recitation') {
-        if (!$meetingID || !$studentID) $redirect('error');
-        $check = $connection2->prepare("SELECT COUNT(*) FROM qhMeeting m JOIN qhEnrollment e ON e.circleID=m.circleID AND e.studentPersonID=:student AND e.status='Active' WHERE m.qhMeetingID=:meeting");
-        $check->execute(['student' => $studentID, 'meeting' => $meetingID]);
-        if (!$check->fetchColumn()) $redirect('error');
+        $records = qhRecords();
         if ($kind === 'attendance') {
-            $status = (string)($_POST['status'] ?? '');
-            if (!qhValidAttendance($status)) $redirect('error');
-            $stmt = $connection2->prepare("INSERT INTO qhAttendance (meetingID,studentPersonID,status) VALUES (:meeting,:student,:status) ON DUPLICATE KEY UPDATE status=VALUES(status)");
-            $stmt->execute(['meeting' => $meetingID,'student' => $studentID,'status' => $status]);
+            $records->saveAttendance((int)$meetingID, $studentID, $getText('status'));
         } else {
-            $type = (string)($_POST['type'] ?? '');
-            $surah = trim((string)($_POST['surah'] ?? ''));
-            $from = $getInt('from');
-            $to = $getInt('to');
             $score = filter_var($_POST['score'] ?? null, FILTER_VALIDATE_INT);
-            $remarks = trim((string)($_POST['remarks'] ?? ''));
-            $createdBy = (int) $gibbon->session->get('gibbonPersonID');
-            if (!qhValidRecitationType($type) || $surah === '' || mb_strlen($surah) > 80
-                || !qhValidVerseRange($from,$to) || $score === false || $score === null
-                || !qhValidScore((int)$score) || mb_strlen($remarks) > 500 || $createdBy <= 0) $redirect('error');
-            $stmt = $connection2->prepare("INSERT INTO qhRecitation (meetingID,studentPersonID,recitationType,surahName,verseFrom,verseTo,score,remarks,createdBy)
-                VALUES (:meeting,:student,:type,:surah,:fromVerse,:toVerse,:score,:remarks,:createdBy)");
-            $stmt->execute(['meeting' => $meetingID,'student' => $studentID, 'type' => $type,
-                'surah' => $surah, 'fromVerse' => $from, 'toVerse' => $to, 'score' => $score,
-                'remarks' => $remarks,'createdBy' => $createdBy]);
+            if ($score === false || $score === null) {
+                $redirect('error');
+            }
+            $records->saveRecitation((int)$meetingID, $studentID, [
+                'type'=>$getText('type'), 'surah'=>$getText('surah'),
+                'fromVerse'=>$getInt('from'), 'toVerse'=>$getInt('to'),
+                'score'=>$score, 'remarks'=>$getText('remarks'),
+            ]);
         }
     } else {
         http_response_code(400); exit('Unsupported operation');
     }
     $redirect('success');
+} catch (QhRecordError $error) {
+    if ($error->status === 404) {
+        http_response_code(404);
+        exit('Not found');
+    }
+    $redirect('error');
 } catch (PDOException $e) {
     error_log('QuranHifz database operation failed: ' . $e->getCode());
     $redirect($e->getCode() === '23000' ? 'duplicate' : 'error');

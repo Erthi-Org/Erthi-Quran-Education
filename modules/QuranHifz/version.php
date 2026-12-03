@@ -1,2 +1,2 @@
 <?php
-$moduleVersion = '1.0.00';
+$moduleVersion = '1.1.00';

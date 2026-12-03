@@ -1,3 +1,7 @@
 1.0.00 (2026-10-12)
 - Initial Gibbon module with circles, student enrollment, meetings, attendance, recitation and reports.
 - Admin-only permissions by default. All writes validate server-side and require CSRF tokens.
+
+1.1.00 (2026-12-03)
+- Add role-scoped teacher access to sessions, attendance, recitation and reports.
+- Add HTTPS companion pairing and attendance API v1 with idempotent requests.

@@ -2,11 +2,9 @@
 require_once __DIR__ . '/moduleFunctions.php';
 if (qhGuard('meetings.php')) {
     qhNav();
-    $circles = $connection2->query("SELECT qhCircleID, name FROM qhCircle WHERE status='Active' ORDER BY name")->fetchAll(PDO::FETCH_ASSOC);
-    $sql = "SELECT m.qhMeetingID, m.meetingDate, m.topic, c.name AS circleName
-            FROM qhMeeting m JOIN qhCircle c ON c.qhCircleID=m.circleID
-            ORDER BY m.meetingDate DESC, m.qhMeetingID DESC LIMIT 100";
-    $meetings = $connection2->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+    $records = qhRecords();
+    $circles = $records->circles();
+    $meetings = $records->meetings();
     echo '<main class="qh-shell" dir="rtl"><header class="qh-page-head"><div>'
        . '<span class="qh-overline">التعليم اليومي</span><h1>جلسات التحفيظ</h1>'
        . '<p>سجّل لقاءات الحلقات، وافتح كل جلسة لتوثيق الحضور والحفظ الجديد والمراجعة.</p></div>'

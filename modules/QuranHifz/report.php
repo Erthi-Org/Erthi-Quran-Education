@@ -15,8 +15,12 @@ if (qhGuard('report.php')) {
        WHERE m.circleID=e.circleID AND r.studentPersonID=e.studentPersonID) AS averageScore
       FROM qhEnrollment e JOIN qhCircle c ON c.qhCircleID=e.circleID
       JOIN gibbonPerson p ON p.gibbonPersonID=e.studentPersonID
-      WHERE e.status='Active' ORDER BY c.name, p.surname, p.preferredName";
-    $rows = $connection2->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+      WHERE e.status='Active' AND c.teacherPersonID=COALESCE(:teacher,c.teacherPersonID)
+          AND (c.status='Active' OR :admin=1) ORDER BY c.name, p.surname, p.preferredName";
+    $admin = qhRecords()->isAdmin();
+    $query = $connection2->prepare($sql);
+    $query->execute(['admin'=>(int)$admin, 'teacher'=>$admin ? null : (int)$gibbon->session->get('gibbonPersonID')]);
+    $rows = $query->fetchAll(PDO::FETCH_ASSOC);
     echo '<main class="qh-shell" dir="rtl"><header class="qh-page-head"><div>'
        . '<span class="qh-overline">بيانات تستند إلى السجلات</span><h1>تقارير التقدم القرآني</h1>'
        . '<p>متابعة دقيقة لحضور الطلاب ومرات الحفظ والمراجعة ومتوسط جودة التسميع.</p></div>'

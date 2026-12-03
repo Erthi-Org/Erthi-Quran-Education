@@ -1,21 +1,19 @@
 <?php
 require_once __DIR__ . '/moduleFunctions.php';
 if (qhGuard('meeting.php')) {
-    qhNav();
+    $records = qhRecords();
     $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-    $stmt = $connection2->prepare("SELECT m.*, c.name AS circleName FROM qhMeeting m JOIN qhCircle c ON c.qhCircleID=m.circleID WHERE m.qhMeetingID=:id");
-    $stmt->execute(['id' => $id ?: 0]);
-    $meeting = $stmt->fetch(PDO::FETCH_ASSOC);
+    $meeting = $records->meeting($id ?: 0);
+    if (!$meeting) {
+        http_response_code(404);
+    }
+    qhNav();
     if (!$meeting) {
         echo '<main class="qh-shell" dir="rtl">';
         qhEmpty('الجلسة غير موجودة', 'قد يكون الرابط غير صحيح أو أن الجلسة حُذفت.', qhUrl('meetings.php'), 'العودة للجلسات');
         echo '</main>';
     } else {
-        $studentsStmt = $connection2->prepare("SELECT p.gibbonPersonID AS id, p.preferredName, p.surname
-            FROM qhEnrollment e JOIN gibbonPerson p ON p.gibbonPersonID=e.studentPersonID
-            WHERE e.circleID=:circle AND e.status='Active' ORDER BY p.surname, p.preferredName");
-        $studentsStmt->execute(['circle' => $meeting['circleID']]);
-        $students = $studentsStmt->fetchAll(PDO::FETCH_ASSOC);
+        $students = $records->roster((int)$id);
         $action = qhEsc(rtrim((string)$gibbon->session->get('absoluteURL'), '/') . '/modules/QuranHifz/save.php');
         $token = qhEsc(qhToken());
         echo '<main class="qh-shell" dir="rtl"><header class="qh-page-head"><div>'
@@ -61,8 +59,23 @@ if (qhGuard('meeting.php')) {
                . '<label class="qh-full">ملاحظات المعلم<textarea name="remarks" maxlength="500" placeholder="جودة الحفظ، مواضع التعثر، الواجب القادم"></textarea></label>'
                . '<button type="submit">' . qhIcon('plus') . ' حفظ التسميع</button></form></section></div>';
         }
-        $query = $connection2->prepare("SELECT r.*, CONCAT(p.preferredName,' ',p.surname) studentName FROM qhRecitation r JOIN gibbonPerson p ON p.gibbonPersonID=r.studentPersonID WHERE r.meetingID=:id ORDER BY r.qhRecitationID DESC");
-        $query->execute(['id' => $id]);
+        if ($students) {
+            echo '<section class="qh-panel qh-spaced"><h2>سجل الحضور</h2><ul>';
+            $labels = ['present'=>'حاضر', 'absent'=>'غائب', 'excused'=>'غائب بعذر'];
+            foreach ($students as $student) {
+                $status = $labels[$student['attendanceStatus'] ?? ''] ?? 'غير مسجل';
+                echo '<li data-attendance-id="' . qhEsc($student['attendanceID']) . '">'
+                    . qhEsc($student['preferredName'] . ' ' . $student['surname']) . ' — ' . $status . '</li>';
+            }
+            echo '</ul></section>';
+        }
+        $query = $connection2->prepare("SELECT r.*, CONCAT(p.preferredName,' ',p.surname) studentName
+            FROM qhRecitation r JOIN gibbonPerson p ON p.gibbonPersonID=r.studentPersonID
+            JOIN qhMeeting m ON m.qhMeetingID=r.meetingID JOIN qhCircle c ON c.qhCircleID=m.circleID
+            WHERE r.meetingID=:id AND c.teacherPersonID=COALESCE(:teacher,c.teacherPersonID)
+                AND (c.status='Active' OR :admin=1) ORDER BY r.qhRecitationID DESC");
+        $query->execute(['id'=>$id, 'admin'=>(int)$records->isAdmin(),
+            'teacher'=>$records->isAdmin() ? null : (int)$gibbon->session->get('gibbonPersonID')]);
         $recitations = $query->fetchAll(PDO::FETCH_ASSOC);
         echo '<section class="qh-panel qh-spaced"><div class="qh-panel-heading"><div>'
            . '<span class="qh-overline">المتابعة والتوثيق</span><h2>سجل التسميع</h2></div>'
