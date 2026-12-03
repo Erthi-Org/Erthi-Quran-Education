@@ -1,0 +1,13 @@
+.env
+vendor/
+node_modules/
+.DS_Store
+.idea/
+.vscode/
+core/
+tmp/
+*.log
+
+.gibbon-install.*/
+
+android/build/

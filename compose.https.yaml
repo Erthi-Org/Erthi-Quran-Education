@@ -1,0 +1,12 @@
+services:
+  web:
+    ports: !override
+      - "${ERTHI_TLS_BIND:-127.0.0.1}:${ERTHI_TLS_PORT:-443}:443"
+    volumes:
+      - ./deploy/https.conf:/etc/apache2/sites-enabled/erthi-ssl.conf:ro
+      - type: bind
+        source: ${ERTHI_TLS_DIR:?Set ERTHI_TLS_DIR to the certificate directory}
+        target: /run/erthi-tls
+        read_only: true
+        bind:
+          create_host_path: false
