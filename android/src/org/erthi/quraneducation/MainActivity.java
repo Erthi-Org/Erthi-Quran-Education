@@ -370,7 +370,9 @@ public final class MainActivity extends Activity {
         content.addView(header);
         TextView heading = text(getString(title), 27, INK);
         heading.setPadding(0, dp(14), 0, dp(6));
-        heading.setAccessibilityHeading(true);
+        if (Build.VERSION.SDK_INT >= 28) {
+            heading.setAccessibilityHeading(true);
+        }
         content.addView(heading);
         feedback = text("", 16, INK);
         feedback.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
