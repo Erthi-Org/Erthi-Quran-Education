@@ -1,5 +1,11 @@
 <?php
 require_once __DIR__ . '/moduleFunctions.php';
+
+// Gibbon links index.php from the main menu even for roles without dashboard access.
+if ((int)$gibbon->session->get('gibbonRoleIDCurrent') === QhRecords::TEACHER && qhActionAllowed('meetings.php')) {
+    header('Location: ' . qhUrl('meetings.php'), true, 303);
+    return;
+}
 if (qhGuard('index.php')) {
     qhNav();
     $stats = [

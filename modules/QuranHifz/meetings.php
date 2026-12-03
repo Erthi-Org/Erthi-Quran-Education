@@ -13,7 +13,11 @@ if (qhGuard('meetings.php')) {
     echo '<section class="qh-panel"><div class="qh-panel-heading"><div>'
        . '<span class="qh-overline">جدولة الحلقة</span><h2>إضافة جلسة جديدة</h2></div></div>';
     if (!$circles) {
-        qhEmpty('لا توجد حلقات نشطة', 'أنشئ حلقة وأضف معلمًا أولاً.', qhUrl('circles.php'), 'إدارة الحلقات');
+        if ($records->isAdmin()) {
+            qhEmpty('لا توجد حلقات نشطة', 'أنشئ حلقة وأضف معلمًا أولاً.', qhUrl('circles.php'), 'إدارة الحلقات');
+        } else {
+            qhEmpty('لا توجد حلقات مسندة إليك', 'اطلب من مدير الدار إسناد حلقة إليك.');
+        }
     } else {
         echo '<form class="qh-form qh-form-three" method="post" action="'
            . qhEsc(rtrim((string)$gibbon->session->get('absoluteURL'), '/') . '/modules/QuranHifz/save.php') . '">'

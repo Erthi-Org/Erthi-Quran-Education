@@ -23,8 +23,12 @@ if (qhGuard('meeting.php')) {
            . qhIcon('back') . ' جميع الجلسات</a></header>';
         qhNotice();
         if (!$students) {
-            qhEmpty('الحلقة بلا طلاب مسجلين', 'أضف طلابًا للحلقة قبل تسجيل الحضور والتسميع.',
-                qhUrl('circles.php'), 'إلحاق طالب');
+            if ($records->isAdmin()) {
+                qhEmpty('الحلقة بلا طلاب مسجلين', 'أضف طلابًا للحلقة قبل تسجيل الحضور والتسميع.',
+                    qhUrl('circles.php'), 'إلحاق طالب');
+            } else {
+                qhEmpty('الحلقة بلا طلاب مسجلين', 'اطلب من مدير الدار إلحاق طلاب بالحلقة.');
+            }
         } else {
             echo '<div class="qh-dual-grid"><section class="qh-panel"><div class="qh-panel-heading"><div>'
                . '<span class="qh-overline">متابعة الانضباط</span><h2>تسجيل الحضور</h2></div>'
