@@ -34,3 +34,47 @@ docker compose up -d
 5. افتح **الحلقات والطلاب** لإنشاء حلقة وإسناد المعلم وإلحاق الطالب. استخدم **الجلسات** لإنشاء الجلسة، ثم افتحها لإدخال الحضور والحفظ والمراجعة. افتح **التقارير** للتحقق من نتيجة الطالب.
 
 احتفظ بملف `.env` وملف `core/config.php` خارج التحكم بالإصدارات. استخدم عنوان HTTPS للإتاحة على شبكة الدار.
+
+## تشغيل الدار على Linux عبر HTTPS
+
+استخدم خادم Linux مع Docker Engine وCompose v2.24.4 أو أحدث، وباسم DNS ثابت يصل إليه الهاتف والمتصفح من شبكة الدار. جهّز شهادة لذلك الاسم وسلسلة شهاداتها في `fullchain.pem` والمفتاح الخاص في `privkey.pem`. احتفظ بهما في مجلد خارج المستودع يمكن لخدمة Docker قراءته. يحتاج Android إلى سلسلة ثقة صالحة في نظام الجهاز. في ملفات الاعتماد استخدم [الحزمة الرسمية وإشعارات Gibbon](https://github.com/GibbonEdu/core/tree/v30.0.03)، و[صورة PHP الرسمية](https://hub.docker.com/_/php)، و[صورة MySQL الرسمية](https://hub.docker.com/_/mysql). يصف [دليل التطبيق](../android/README.md) أصل خط Amiri وترخيصه.
+
+أضف إلى `.env` بعد ضبط أسرار MySQL كما سبق، مع استبدال الأمثلة بإعدادات الدار:
+
+```dotenv
+COMPOSE_FILE=compose.yaml:compose.https.yaml
+ERTHI_TLS_BIND=192.168.1.20
+ERTHI_TLS_PORT=443
+ERTHI_TLS_DIR=/srv/erthi-tls
+```
+
+نفّذ إعداد الملفات وخطوات التركيب كما في المسار المحلي، وافتح المعالج من عنوان HTTPS الصحيح واضبط **Absolute URL** عليه. في تركيب قائم غيّر **Absolute URL** في إعدادات Gibbon قبل التحويل. انشر TCP 443 لشبكة الدار فقط حسب عنوان الربط والجدار الناري؛ يتصل الويب بقاعدة البيانات على `db:3306` في شبكة الحاويات. يتصل التطبيق والمتصفح باسم DNS نفسه. راجع منافذ الحاويات عبر `docker compose ps`. بعد تجديد الشهادة، أعد تحميل Apache بـ `docker compose exec web apache2ctl graceful`.
+
+على خادم يستخدم Docker مع systemd، فعّل خدمة Docker عند الإقلاع بـ `sudo systemctl enable --now docker`. تستخدم الحاويتان سياسة `unless-stopped`. شغّل `docker compose up -d --wait` للتركيب الأول أو بعد إيقاف الحاويات صراحة، وتحقق بعد إعادة إقلاع الخادم من أن الخدمة نشطة وأن تسجيل الدخول وقراءة جلسة من الويب والتطبيق يعملان.
+
+### النسخ والاستعادة
+
+يحفظ السكربت MySQL وملف Gibbon config.php والملفات المرفوعة. يوقف الويب مؤقتًا لضمان اتساق البيانات والملفات، ويعيد تشغيله إذا كان يعمل. نفّذ النسخ في نافذة صيانة، واحفظ الأرشيف مشفرًا خارج الخادم في مخزن مقيّد الوصول، لأنه يتضمن بيانات الدار واعتماد قاعدة البيانات.
+
+```bash
+bash scripts/data-archive.sh backup /path/to/private/erthi-backup.tar.gz
+```
+
+للاستعادة استخدم نسخة عمل جديدة للإصدار نفسه ومساحة MySQL مستقلة. نزّل Gibbon وشغّل بناء الصورة. اضبط `.env` لنطاق Compose مستقل وعنوان HTTPS مختلف، مع نفس قيمة `ERTHI_DB_PASSWORD` التي يستخدمها ملف Gibbon في النسخة، وأسرار مستقلة لحساب MySQL root. جهز شهادة عنوان الاستعادة. استخدم الأرشيف الموثوق من هذه الدار، ثم نفّذ:
+
+```bash
+bash scripts/install-local.sh
+docker compose build web
+bash scripts/data-archive.sh restore /path/to/private/erthi-backup.tar.gz https://restore.example.org
+docker compose up -d --wait
+```
+
+تتطلب الاستعادة قاعدة تطبيق فارغة وتعيد ضبط عنوان Gibbon. تنتهي جلسات الويب والتطبيق التي كانت في النسخة، ويعيد المستخدمون تسجيل الدخول. قارِن تقرير طالب وحضور جلسة وملفًا تجريبيًا مرفوعًا بالنظام المصدر. تحقق أيضًا من بقاء قاعدة المصدر مستقلة ومن رفض رمز التطبيق القديم. كرر اختبار الاستعادة قبل اعتماد التشغيل.
+
+## مسار Windows 11 عبر WSL2
+
+يستخدم هذا المسار Ubuntu داخل WSL2 وDocker Engine مع Compose داخل التوزيعة. يتطلب مسؤول Windows صلاحية إعداد WSL2 واختيار شبكة mirrored على Windows 11 22H2 أو أحدث مع WSL حديث. نفّذ `wsl --install -d Ubuntu` و`wsl --update` عند التجهيز. فعّل systemd في `/etc/wsl.conf` داخل Ubuntu. اضبط `networkingMode=mirrored` تحت `[wsl2]` في ملف `.wslconfig` الخاص بمستخدم Windows، ثم أعد تشغيل WSL بـ `wsl --shutdown`. [دليل شبكة WSL](https://learn.microsoft.com/windows/wsl/networking) · [دعم systemd](https://learn.microsoft.com/windows/wsl/systemd)
+
+ثبّت Docker Engine وCompose داخل Ubuntu، واحتفظ بالمستودع وبياناته في نظام ملفات Linux الخاص بالتوزيعة. عيّن عنوان DNS لعنوان جهاز الدار، واضبط `ERTHI_TLS_BIND=0.0.0.0` في WSL، واسمح لـ TCP 443 في جدار Windows وجدار Hyper-V لشبكة الدار. اتبع إعداد HTTPS نفسه. فعّل Docker عبر systemd، وأنشئ مهمة بدء في Windows Task Scheduler لحساب التوزيعة لتشغيل `wsl.exe -d Ubuntu --exec /bin/sleep infinity`. تبقى عملية WSL نشطة لهذه المهمة مع إبقاء النظام موصولًا بالطاقة وتفعيل استئنافه وفق سياسة الدار.
+
+اختبار قبول Windows المطلوب على الجهاز نفسه هو تركيب جديد، والوصول من متصفح وهاتف منفصلين، ثم إعادة إقلاع Windows والتحقق من بدء WSL وDocker والوصول دون تشغيل يدوي. أخيرًا أنشئ نسخة احتياطية واستعدها إلى مشروع Compose مستقل. يسجل [سجل القبول](ACCEPTANCE.md) حالة التأهيل.
